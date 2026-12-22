@@ -841,9 +841,11 @@ def send_email_dashboard(
     smtp_password: str,
     email_from: str,
     email_to: str,
+    email_cc: str = "",
     attachment_path: Path | None = None,
 ) -> None:
     recipients = [addr.strip() for addr in email_to.split(",") if addr.strip()]
+    cc_recipients = [addr.strip() for addr in email_cc.split(",") if addr.strip()]
     if not recipients:
         raise ValueError("No valid email recipients provided in --email-to / EMAIL_TO.")
 
@@ -851,6 +853,8 @@ def send_email_dashboard(
     msg["Subject"] = subject
     msg["From"] = email_from
     msg["To"] = ", ".join(recipients)
+    if cc_recipients:
+        msg["Cc"] = ", ".join(cc_recipients)
     msg.set_content(plain_body)
     msg.add_alternative(html_body, subtype="html")
 
@@ -926,6 +930,7 @@ def main() -> int:
     parser.add_argument("--smtp-password", default=os.environ.get("SMTP_PASSWORD", ""))
     parser.add_argument("--email-from", default=os.environ.get("EMAIL_FROM", ""))
     parser.add_argument("--email-to", default=os.environ.get("EMAIL_TO", ""))
+    parser.add_argument("--email-cc", default=os.environ.get("EMAIL_CC", ""))
     parser.add_argument("--timeout", type=int, default=120, help="HTTP timeout in seconds.")
     args = parser.parse_args()
 
@@ -1016,9 +1021,11 @@ def main() -> int:
                 smtp_password=args.smtp_password,
                 email_from=email_from,
                 email_to=args.email_to,
+                email_cc=args.email_cc,
                 attachment_path=out_path,
             )
-            print(f"Email dashboard sent to: {args.email_to}")
+            cc_msg = f" (CC: {args.email_cc})" if args.email_cc.strip() else ""
+            print(f"Email dashboard sent to: {args.email_to}{cc_msg}")
         except Exception as exc:
             print(f"Error sending email: {exc}", file=sys.stderr)
             return 1
