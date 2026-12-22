@@ -1,0 +1,66 @@
+name: Daily SmartLight Panel Status Report
+
+on:
+  schedule:
+    # 12:30 UTC = 18:00 IST (6:00 PM IST, safely after the post-5:00 PM report)
+    - cron: "30 12 * * *"
+  workflow_dispatch:
+    inputs:
+      report_date:
+        description: "Optional report date (YYYY-MM-DD). Leave blank for today (IST)."
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  run-report:
+    runs-on: ubuntu-latest
+    env:
+      TZ: Asia/Kolkata
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Download report and build dashboard
+        env:
+          SMARTLIGHTS_USER: ${{ secrets.SMARTLIGHTS_USER }}
+          SMARTLIGHTS_PASSWORD: ${{ secrets.SMARTLIGHTS_PASSWORD }}
+          SMTP_HOST: ${{ secrets.SMTP_HOST || 'smtp.gmail.com' }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT || '587' }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          EMAIL_FROM: ${{ secrets.EMAIL_FROM }}
+          EMAIL_TO: ${{ secrets.EMAIL_TO }}
+          INPUT_DATE: ${{ inputs.report_date }}
+        run: |
+          ARGS=""
+          if [ -n "$INPUT_DATE" ]; then
+            ARGS="--date $INPUT_DATE"
+          fi
+          if [ -n "$SMTP_USER" ] && [ -n "$SMTP_PASSWORD" ] && [ -n "$EMAIL_TO" ]; then
+            echo "SMTP secrets detected — sending email dashboard."
+            python download_abstract_report.py $ARGS --send-email
+          else
+            echo "SMTP secrets not set — generating report and dashboard only."
+            python download_abstract_report.py $ARGS
+          fi
+
+      - name: Upload report artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: smartlights-report-${{ github.run_id }}
+          path: |
+            Abstract_Report_Filtered.xlsx
+            email_dashboard.html
+          retention-days: 30
