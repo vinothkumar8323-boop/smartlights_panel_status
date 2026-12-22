@@ -1,9 +1,9 @@
 name: Daily SmartLight Panel Status Report
 
 on:
-  schedule:
-    # 12:30 UTC = 18:00 IST (6:00 PM IST, safely after the post-5:00 PM report)
-    - cron: "30 12 * * *"
+  # Built-in GitHub schedule disabled — triggered exclusively via cron-job.org (workflow_dispatch)
+  # schedule:
+  #   - cron: "30 12 * * *"
   workflow_dispatch:
     inputs:
       report_date:
