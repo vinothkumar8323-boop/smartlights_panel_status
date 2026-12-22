@@ -1,0 +1,13 @@
+# Secrets / local configuration
+.env
+
+# Raw and generated Excel reports / lock files
+Abstract_Report.xls
+Abstract_Report_Filtered*.xlsx
+RLC_Panel_status.xlsx
+~$*
+
+# Python
+__pycache__/
+*.pyc
+.venv/
