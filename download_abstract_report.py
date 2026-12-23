@@ -83,6 +83,7 @@ TARGET_PROJECTS = [
     "jaipur-eipl",
     "spectrum",
     "kadapa-kmc",
+    "varanasi",
 ]
 
 ZERO_CAL_PROJECTS = {
